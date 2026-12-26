@@ -23,6 +23,10 @@ ENV/
 
 # Uploaded / user data
 *.pdf
+!data/raw/chronic-kidney-disease-assessment-and-management-pdf-66143713055173.pdf
+!data/raw/hypertension-in-adults-diagnosis-and-management-pdf-66141722710213.pdf
+!data/raw/cardiovascular-disease-risk-assessment-and-reduction-including-lipid-modification-pdf-66143902851781.pdf
+!data/raw/diabetic-foot-problems-prevention-and-management-pdf-1837279828933.pdf
 
 # Streamlit
 .streamlit/secrets.toml

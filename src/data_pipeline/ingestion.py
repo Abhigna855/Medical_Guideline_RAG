@@ -144,17 +144,16 @@ def ingest_all_pdfs():
         if chunk.metadata["chunk_id"] not in existing_ids
     ]
 
-    # 8. Add new chunks to ChromaDB
-    if new_chunks:
-
-        chunk_ids = [
-            chunk.metadata["chunk_id"]
-            for chunk in new_chunks
-        ]
-
+    # 8. Add new chunks in bounded batches to avoid oversized embedding requests.
+    batch_size = 32
+    for batch_start in range(0, len(new_chunks), batch_size):
+        batch = new_chunks[batch_start:batch_start + batch_size]
         database.add_documents(
-            documents=new_chunks,
-            ids=chunk_ids
+            documents=batch,
+            ids=[
+                chunk.metadata["chunk_id"]
+                for chunk in batch
+            ]
         )
 
     # 9. Return ingestion summary
