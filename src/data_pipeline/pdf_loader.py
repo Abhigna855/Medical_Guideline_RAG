@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from langchain_community.document_loaders import PyPDFLoader
+from pypdf import PdfReader
+from langchain_core.documents import Document
 
 from config.settings import (
     GUIDELINE_CODE,
@@ -21,9 +22,14 @@ def load_pdf(pdf_path):
     if pdf_path.suffix.lower() != ".pdf":
         raise ValueError("The input file must be a PDF.")
 
-    loader = PyPDFLoader(str(pdf_path))
-
-    documents = loader.load()
+    reader = PdfReader(str(pdf_path))
+    documents = [
+        Document(
+            page_content=page.extract_text() or "",
+            metadata={"page": page_number}
+        )
+        for page_number, page in enumerate(reader.pages)
+    ]
 
     for document in documents:
 

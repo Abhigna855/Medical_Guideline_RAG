@@ -15,7 +15,9 @@ VECTOR_DB_DIR = PROJECT_ROOT / "vector_db"
 # Ollama configuration
 OLLAMA_BASE_URL = os.getenv(
     "OLLAMA_BASE_URL",
-    "http://localhost:11434"
+    # Ollama on Windows commonly listens on IPv4 only. Using localhost can
+    # resolve to ::1 first and fail even while the IPv4 listener is healthy.
+    "http://127.0.0.1:11434"
 )
 
 EMBEDDING_MODEL = os.getenv(

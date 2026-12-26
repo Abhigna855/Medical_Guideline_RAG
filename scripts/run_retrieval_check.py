@@ -1,84 +1,51 @@
+"""Run one question through the full agent workflow and print each step.
 
+Usage (from the project root):
+    python -m scripts.run_agent_check "What is the HbA1c target?" --k 5
+"""
 import argparse
 import sys
 from pathlib import Path
 
-# Identify the project root
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-# Add project root to Python path
-sys.path.insert(0, str(PROJECT_ROOT))
-
-# Import the existing retrieval function
+from src.agents.answer_generator import generate_answer
+from src.agents.query_classifier import classify_query
+from src.agents.response_formatter import source_details, source_label
+from src.agents.safety_checker import EMERGENCY_MESSAGE, check_answer
 from src.retrieval.retriever import retrieve_guideline_sections
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Test retrieval from NICE NG28 medical guidelines"
-    )
-
-    parser.add_argument(
-        "question",
-        help="Question to search in the NICE guideline"
-    )
-
-    parser.add_argument(
-        "--k",
-        type=int,
-        default=5,
-        help="Number of guideline sections to retrieve"
-    )
-
+    parser = argparse.ArgumentParser(description="Test the NICE NG28 agent workflow")
+    parser.add_argument("question", help="Question to ask")
+    parser.add_argument("--k", type=int, default=5, help="Number of sections to retrieve")
     args = parser.parse_args()
 
-    try:
-        # Execute retrieval
-        results = retrieve_guideline_sections(
-            args.question,
-            k=args.k
-        )
+    query_type = classify_query(args.question)
+    print(f"\nQuestion: {args.question}")
+    print(f"Step 1 - query type: {query_type}")
+    if query_type == "emergency":
+        print(f"\n{EMERGENCY_MESSAGE}")
+        return
 
-        print("\n" + "=" * 70)
-        print("NICE NG28 RETRIEVAL TEST")
-        print("=" * 70)
+    sources = retrieve_guideline_sections(args.question, k=args.k)
+    print(f"Step 2 - sections retrieved: {len(sources)}")
+    if not sources:
+        print("\nNothing retrieved. Run: python -m scripts.ingest_documents")
+        return
 
-        print(f"\nQuestion: {args.question}")
-        print(f"Requested results: {args.k}")
-        print(f"Retrieved results: {len(results)}")
+    answer = generate_answer(args.question, sources)
+    print(f"Step 3 - answer:\n{answer}")
 
-        if not results:
-            print("\nNo matching guideline sections found.")
-            return
+    warnings = check_answer(answer, sources, query_type)
+    print(f"\nStep 4 - safety warnings: {len(warnings)}")
+    for warning in warnings:
+        print(f"  - {warning}")
 
-        # Display retrieved guideline sections
-        for index, item in enumerate(results, start=1):
-
-            print("\n" + "-" * 70)
-            print(f"RESULT {index}")
-            print("-" * 70)
-
-            print(f"Source file: {item['source_file']}")
-            print(f"Guideline: {item['guideline_code']}")
-            print(f"Version: {item['guideline_version']}")
-            print(f"Page number: {item['page_number']}")
-            print(
-                f"Recommendation IDs: "
-                f"{item['recommendation_ids']}"
-            )
-            print(f"Chunk ID: {item['chunk_id']}")
-            print(f"Distance: {item['distance']:.4f}")
-
-            print("\nRetrieved guideline text:")
-            print(item["text"])
-
-        print("\n" + "=" * 70)
-        print("RETRIEVAL TEST COMPLETED")
-        print("=" * 70)
-
-    except Exception as error:
-        print(f"\nRetrieval test failed: {error}")
-        raise
+    print("\nSources:")
+    for number, source in enumerate(sources, 1):
+        print(f"{source_label(number, source)}\n    {source_details(source)}")
 
 
 if __name__ == "__main__":

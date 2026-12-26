@@ -19,11 +19,12 @@ Chroma, Ollama embeddings, and a local Ollama chat model.
 
 ## Setup
 
-Install the Python dependencies and ensure Ollama is running with the models
-configured in `config/settings.py`:
+Create a virtual environment, install the Python dependencies, and ensure
+Ollama is running with the models configured in `config/settings.py`:
 
 ```powershell
-python -m pip install -r requirements.txt
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ollama pull nomic-embed-text
 ollama pull qwen2.5:7b
 ```
@@ -31,9 +32,17 @@ ollama pull qwen2.5:7b
 Ingest PDFs from `data/raw/` and then start the app:
 
 ```powershell
-python -m scripts.ingest_documents
-streamlit run app.py
+.\venv\Scripts\python.exe -m scripts.ingest_documents
+.\venv\Scripts\python.exe -m streamlit run app.py
 ```
 
 The app also accepts PDF uploads. Uploaded documents are added to the local
 vector database; use the app's clear-memory button to remove that database.
+
+## Tests
+
+Run the standard-library test suite with:
+
+```powershell
+python -m unittest discover -s tests
+```
